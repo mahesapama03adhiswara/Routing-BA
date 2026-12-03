@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Routing Berita Acara PT HASNUR RIUNG SINERGI Site BP</title>
+<title>Routing Berita Acara Site BP</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>
 /* Layout: ringkasan status di atas, daftar BA berupa kartu dengan jalur TTD (stepper) per BA, detail dibuka di tempat. Warna dipisah per pihak: teal = Kontraktor, oranye tembaga = Owner. */
@@ -947,6 +947,30 @@ function makePdf(fn,args,btn){
     if(r.url){var l=$('pdfLink');if(l){l.href=r.url;l.textContent='Buka '+r.name+' di Drive';l.hidden=false}}
   },function(e){btn.disabled=false;btn.textContent=old;toast('Gagal membuat PDF: '+((e&&e.message)||'coba lagi'),true)});
 }
+function monthStart(){return todayStr().slice(0,8)+'01'}
+function progressBox(){
+  var from=drafts.pgFrom||monthStart(),to=drafts.pgTo||todayStr(),bs=drafts.pgBasis||'kirim';
+  var fIn=el('input',{type:'date',id:'pg-from',value:from,oninput:function(e){drafts.pgFrom=e.target.value}});
+  var tIn=el('input',{type:'date',id:'pg-to',value:to,oninput:function(e){drafts.pgTo=e.target.value}});
+  var bSel=el('select',{id:'pg-basis',onchange:function(e){drafts.pgBasis=e.target.value}},
+    el('option',{value:'kirim',text:'BA yang dikirim dalam rentang'}),el('option',{value:'aktivitas',text:'BA yang ada pergerakan dalam rentang'}));
+  bSel.value=bs;
+  function preset(label,f,t){return rbtn(label,function(){drafts.pgFrom=f;drafts.pgTo=t;renderReport()})}
+  var t0=todayStr();
+  return el('div',{class:'xport'},
+    el('div',{class:'sec',style:'margin-top:0',text:'PDF Progress BA berdasarkan rentang tanggal'}),
+    el('p',{text:'Laporan posisi dan progres TTD setiap BA, hitungan BA per meja, dan yang lewat batas tunggu ('+sla+' hari, ubah di halaman utama).'}),
+    el('div',{class:'grid',style:'grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:10px'},
+      el('label',null,'Dari tanggal',fIn),el('label',null,'Sampai tanggal',tIn),el('label',null,'Isi laporan',bSel)),
+    el('div',{class:'acts'},
+      rbtn('Unduh PDF Progress BA',function(e){
+        var f=fIn.value,t=tIn.value;
+        if(!f||!t){toast('Isi tanggal dari dan sampai',true);return}
+        if(f>t){toast('Tanggal dari tidak boleh setelah tanggal sampai',true);return}
+        makePdf('apiPdfProgress',[f,t,bSel.value,sla],e.currentTarget);
+      },'primary'),
+      preset('Bulan ini',monthStart(),t0),preset('7 hari terakhir',addDays(t0,-6),t0),preset('30 hari terakhir',addDays(t0,-29),t0)));
+}
 function rbtn(label,fn,cls){return el('button',{type:'button',class:'btn sm '+(cls||''),onclick:fn},label)}
 function openReport(id){repView=id||null;renderReport();$('rov').hidden=false;$('rov').scrollTop=0}
 function closeReport(){$('rov').hidden=true;repView=null;$('btnRep').focus()}
@@ -981,6 +1005,7 @@ function renderReport(){
           el('td',null,rbtn('Buka',function(e){e.stopPropagation();openReport(y.b.id)})));
       })))));
   }
+  kids.push(progressBox());
   kids.push(el('div',{class:'xport'},el('div',{class:'sec',style:'margin-top:0',text:'Ekspor ke spreadsheet'}),
     el('p',{text:'Data BA sudah tersimpan otomatis di Google Spreadsheet Anda (sheet BA, Langkah, Riwayat, dan Rekap). Tombol di bawah untuk membuat salinan CSV semua BA ('+rows.length+').'}),
     el('div',{class:'acts'},
@@ -1026,7 +1051,7 @@ function singleReport(b,m){
     el('div',{class:'sec',text:'Waktu di setiap meja'}),bars,notes.length?el('p',{class:'meta',style:'margin-top:8px',text:notes.join(' ')}):null,
     el('div',{class:'sec',text:'Jalur tanda tangan'}),tbl,
     riwayat?el('div',{class:'sec',text:'Catatan pengembalian'}):null,riwayat,
-    el('div',{class:'rfoot',text:'Dibuat dari Routing Berita Acara pada '+fmt(todayStr())+'.'}));
+    el('div',{class:'rfoot',text:'Dibuat dari Routing Berita Acara Site BP pada '+fmt(todayStr())+'.'}));
   return el('div',null,
     el('div',{class:'rep-top'},rbtn('← Semua laporan',function(){repView=null;renderReport();$('rov').scrollTop=0}),
       el('div',{class:'acts'},
